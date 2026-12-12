@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pronomes em português: arraste e complete</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f3f6fb;
+    color: #222;
+    margin: 0;
+    padding: 24px 12px;
+    line-height: 1.6;
+  }
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 14px;
+    padding: 28px 32px 36px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+  }
+  h1 { font-size: 1.6rem; color: #1f4e8c; margin: 0 0 8px; }
+  h2 {
+    font-size: 1.25rem;
+    color: #1f4e8c;
+    border-bottom: 2px solid #e3eaf5;
+    padding-bottom: 6px;
+    margin-top: 36px;
+  }
+  .instr {
+    background: #eef4fb;
+    border-left: 4px solid #1f4e8c;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    margin: 12px 0 16px;
+  }
+  .bank {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 60px;
+    padding: 12px;
+    background: #fafbfd;
+    border: 2px dashed #b8c7dc;
+    border-radius: 10px;
+    margin-bottom: 18px;
+  }
+  .chip {
+    display: inline-block;
+    background: #1f4e8c;
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: grab;
+    user-select: none;
+    font-weight: 600;
+    transition: transform 0.1s;
+  }
+  .chip:hover { transform: translateY(-1px); }
+  .chip.selected { outline: 3px solid #f5a623; outline-offset: 2px; }
+  .paragraph { font-size: 1.05rem; margin: 0 0 16px; text-align: justify; }
+  .gap {
+    display: inline-block;
+    min-width: 90px;
+    min-height: 32px;
+    vertical-align: middle;
+    margin: 0 4px;
+    padding: 2px 6px;
+    text-align: center;
+    border-bottom: 2px solid #1f4e8c;
+    background: #f0f5fc;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .gap.over { background: #ffe9b3; }
+  .gap .chip {
+    padding: 2px 12px;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+  .gap.correct { background: #d7f5dd; border-color: #2e7d32; }
+  .gap.wrong { background: #fbd9d9; border-color: #c62828; }
+  .controls { margin: 14px 0 6px; }
+  button {
+    background: #1f4e8c;
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+    margin: 4px 8px 4px 0;
+  }
+  button:hover { background: #173b6b; }
+  button.secondary { background: #6b7a90; }
+  button.secondary:hover { background: #56637a; }
+  .score { font-size: 1.05rem; font-weight: 700; color: #1f4e8c; margin-left: 4px; }
+  .q {
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1px solid #e3eaf5;
+    border-radius: 10px;
+  }
+  .q p { margin: 0 0 8px; font-weight: 600; }
+  .q label { display: block; padding: 4px 0; cursor: pointer; }
+  .q.correct { background: #eefaf0; border-color: #2e7d32; }
+  .q.wrong { background: #fff1f1; border-color: #c62828; }
+  .feedback { font-size: 0.92rem; margin-top: 6px; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pronomes em português</h1>
+  <p>Gramática em contexto · Arraste e complete</p>
+
+  <h2>Parte 1 · Arraste os pronomes para o lugar certo</h2>
+  <div class="instr">
+    Arraste cada pronome para o espaço certo do texto. No celular ou no tablet, toque no pronome e depois no espaço.
+    Para tirar um pronome de um espaço, toque nele. Ele volta para a caixa de pronomes.
+  </div>
+
+  <div class="bank" id="bank"></div>
+
+  <div id="passage"></div>
+
+  <div class="controls">
+    <button id="checkText">Verificar texto</button>
+    <button id="resetText" class="secondary">Limpar texto</button>
+    <span class="score" id="textScore"></span>
+  </div>
+
+  <h2>Parte 2 · Perguntas sobre o texto</h2>
+  <div class="instr">
+    Leia o texto com atenção. Escolha uma opção em cada pergunta e clique em "Corrigir perguntas".
+  </div>
+
+  <div id="questions"></div>
+
+  <div class="controls">
+    <button id="checkQuestions">Corrigir perguntas</button>
+    <button id="resetQuestions" class="secondary">Refazer perguntas</button>
+    <span class="score" id="qScore"></span>
+  </div>
+</main>
+
+<script>
+  // Texto com espaços numerados {1}, {2}, ...
+  const passage = [
+    "Eu conheço o João há dez anos. {1} é músico e mora com {2} pais em Belo Horizonte, numa casa pequena perto do centro. Todos os dias, {3} acorda cedo e toca violão antes do trabalho, porque diz que a música é o melhor jeito de começar o dia. Eu {4} vejo quase toda semana. Eu e ele costumamos tomar um café juntos no sábado de manhã, e {5} conversa sobre música por horas. Ele é uma pessoa tranquila e um pouco tímida, mas fica animado quando fala de bandas. Às vezes ele {6} mostra fotos de shows antigos, e eu sempre peço para ver mais. Os pais dele também gostam muito de música, e, nas festas da família, eles sempre cantam juntos.",
+    "A banda favorita do João é o Oasis. {7} são de Manchester, na Inglaterra, e ele ouve as músicas todos os dias, desde a adolescência. Ele não gosta de YouTube, porque {8} acha o som pobre. Prefere ouvir discos de vinil no quarto, com a luz baixa e o volume alto. Ele tem uma coleção grande e guarda os discos mais antigos em uma estante de madeira. Ontem, ele {9} pediu minha opinião sobre o disco novo da banda. Ele não gosta de rap nem de música sertaneja, mas adora clássicos do rock, como os Beatles e os Rolling Stones. Quando o Oasis toca no rádio, ele aumenta o volume e canta junto, mesmo sem saber todas as letras. Ele sempre pergunta: “Você quer ir {10} ao show do Oasis?”",
+    "Quando o assunto é comida, o João é bem exigente. A comida favorita dele é a feijoada: {11} é servida com arroz, couve e laranja, e ele repete sempre que pode. Ele também adora pão de queijo, principalmente quando {12} sai quentinho do forno. Por outro lado, ele não gosta de jiló nem de quiabo. No mês passado, eu {13} servi um prato de jiló, e ele nem quis provar. Depois, {14} disse, rindo, que prefere uma pizza de calabresa. Então, pedimos a pizza juntos, e ele {15} deu um pedaço, sem reclamar. No fim da noite, ele pegou um CD e disse: “Este CD é para {16}.”"
+  ];
+
+  // Resposta certa de cada espaço (a primeira opção vira o texto do pronome na caixa)
+  const answers = {
+    1: ["ele"],
+    2: ["seus"],
+    3: ["ele"],
+    4: ["o"],
+    5: ["a gente"],
+    6: ["me"],
+    7: ["eles"],
+    8: ["ele"],
+    9: ["lhe"],
+    10: ["comigo"],
+    11: ["ela"],
+    12: ["ele"],
+    13: ["lhe"],
+    14: ["ele"],
+    15: ["me"],
+    16: ["mim"]
+  };
+
+  // Pronomes que não entram em nenhum espaço
+  const distractors = ["elas", "te", "nos", "minha", "conosco", "a"];
+
+  // Perguntas de múltipla escolha (a = índice da resposta certa)
+  const questions = [
+    { q: "1. Qual é a banda favorita do João?", opts: ["Oasis", "YouTube", "Rádio"], a: 0 },
+    { q: "2. Onde o João mora?", opts: ["Em Manchester", "Em Belo Horizonte", "Em Recife"], a: 1 },
+    { q: "3. Qual é a profissão do João?", opts: ["Médico", "Músico", "Motorista"], a: 1 },
+    { q: "4. Há quanto tempo o narrador conhece o João?", opts: ["Há dois anos", "Há dez anos", "Desde a infância"], a: 1 },
+    { q: "5. Como o João prefere ouvir música?", opts: ["No YouTube", "Com discos de vinil", "Na televisão"], a: 1 },
+    { q: "6. Qual é a comida favorita do João?", opts: ["Feijoada", "Jiló", "Quiabo"], a: 0 },
+    { q: "7. Qual comida o João não gosta?", opts: ["Pão de queijo", "Feijoada", "Jiló"], a: 2 },
+    { q: "8. Quem pediu a opinião do narrador sobre o disco novo?", opts: ["O João", "A mãe dele", "A banda"], a: 0 },
+    { q: "9. Que tipo de música o João não gosta, segundo o texto?", opts: ["Clássicos do rock", "Rap e música sertaneja", "Música no rádio"], a: 1 },
+    { q: "10. O que o João perguntou ao narrador?", opts: ["Se o narrador quer ir ao show do Oasis com ele", "Se o narrador gosta de jiló", "Se o narrador quer comprar um CD"], a: 0 }
+  ];
+
+  const bankEl = document.getElementById("bank");
+  const passageEl = document.getElementById("passage");
+  const textScoreEl = document.getElementById("textScore");
+  const qScoreEl = document.getElementById("qScore");
+
+  let chipCounter = 0;
+  let chipData = {};   // id do chip -> { gap, label }
+  let selected = null; // chip escolhido por toque
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function clearMarks() {
+    passageEl.querySelectorAll(".gap").forEach(g => g.classList.remove("correct", "wrong"));
+    textScoreEl.textContent = "";
+  }
+
+  function clearSelection() {
+    if (selected) selected.classList.remove("selected");
+    selected = null;
+  }
+
+  function returnChip(chip) {
+    bankEl.appendChild(chip);
+    clearSelection();
+    clearMarks();
+  }
+
+  function placeChip(gap, chip) {
+    const existing = gap.querySelector(".chip");
+    if (existing && existing !== chip) bankEl.appendChild(existing);
+    gap.appendChild(chip);
+    clearSelection();
+    clearMarks();
+  }
+
+  function toggleSelect(chip) {
+    if (selected === chip) {
+      clearSelection();
+    } else {
+      clearSelection();
+      selected = chip;
+      chip.classList.add("selected");
+    }
+  }
+
+  function buildBank() {
+    bankEl.innerHTML = "";
+    chipData = {};
+    const items = [];
+    Object.keys(answers).forEach(id => {
+      items.push({ gap: Number(id), label: answers[id][0] });
+    });
+    distractors.forEach(d => items.push({ gap: null, label: d }));
+
+    shuffle(items).forEach(it => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.id = "chip" + (chipCounter++);
+      chip.textContent = it.label;
+      chip.draggable = true;
+      chipData[chip.id] = it;
+
+      chip.addEventListener("dragstart", e => {
+        e.dataTransfer.setData("text/plain", chip.id);
+        e.dataTransfer.effectAllowed = "move";
+      });
+      chip.addEventListener("click", e => {
+        e.stopPropagation();
+        if (chip.parentElement === bankEl) {
+          toggleSelect(chip);
+        } else {
+          returnChip(chip);
+        }
+      });
+      bankEl.appendChild(chip);
+    });
+  }
+
+  function buildPassage() {
+    passageEl.innerHTML = "";
+    passage.forEach(text => {
+      const p = document.createElement("p");
+      p.className = "paragraph";
+      text.split(/\{(\d+)\}/).forEach((part, i) => {
+        if (i % 2 === 0) {
+          p.appendChild(document.createTextNode(part));
+        } else {
+          const gap = document.createElement("span");
+          gap.className = "gap";
+          gap.dataset.gap = part;
+
+          gap.addEventListener("dragover", e => {
+            e.preventDefault();
+            gap.classList.add("over");
+          });
+          gap.addEventListener("dragleave", () => gap.classList.remove("over"));
+          gap.addEventListener("drop", e => {
+            e.preventDefault();
+            gap.classList.remove("over");
+            const chip = document.getElementById(e.dataTransfer.getData("text/plain"));
+            if (chip) placeChip(gap, chip);
+          });
+          gap.addEventListener("click", () => {
+            if (selected) placeChip(gap, selected);
+          });
+
+          p.appendChild(gap);
+        }
+      });
+      passageEl.appendChild(p);
+    });
+  }
+
+  // Soltar pronome na caixa devolve ele à caixa
+  bankEl.addEventListener("dragover", e => e.preventDefault());
+  bankEl.addEventListener("drop", e => {
+    e.preventDefault();
+    const chip = document.getElementById(e.dataTransfer.getData("text/plain"));
+    if (chip) returnChip(chip);
+  });
+
+  function checkText() {
+    let correct = 0;
+    const total = Object.keys(answers).length;
+    passageEl.querySelectorAll(".gap").forEach(gap => {
+      const id = Number(gap.dataset.gap);
+      const chip = gap.querySelector(".chip");
+      gap.classList.remove("correct", "wrong");
+      if (chip && chipData[chip.id].gap === id) {
+        gap.classList.add("correct");
+        correct++;
+      } else {
+        gap.classList.add("wrong");
+      }
+    });
+    let msg = correct + " de " + total + " corretos.";
+    if (correct === total) msg += " Muito bem!";
+    textScoreEl.textContent = msg;
+  }
+
+  function resetText() {
+    buildPassage();
+    buildBank();
+    textScoreEl.textContent = "";
+    clearSelection();
+  }
+
+  function buildQuestions() {
+    const box = document.getElementById("questions");
+    box.innerHTML = "";
+    questions.forEach((item, i) => {
+      const div = document.createElement("div");
+      div.className = "q";
+      div.dataset.index = i;
+      let html = "<p>" + item.q + "</p>";
+      item.opts.forEach((opt, j) => {
+        html += '<label><input type="radio" name="q' + i + '" value="' + j + '"> ' + opt + "</label>";
+      });
+      html += '<div class="feedback"></div>';
+      div.innerHTML = html;
+      box.appendChild(div);
+    });
+    qScoreEl.textContent = "";
+  }
+
+  function checkQuestions() {
+    let correct = 0;
+    questions.forEach((item, i) => {
+      const div = document.querySelector('.q[data-index="' + i + '"]');
+      const sel = document.querySelector('input[name="q' + i + '"]:checked');
+      const fb = div.querySelector(".feedback");
+      div.classList.remove("correct", "wrong");
+      if (!sel) {
+        fb.textContent = "Não respondida.";
+        div.classList.add("wrong");
+        return;
+      }
+      if (Number(sel.value) === item.a) {
+        correct++;
+        div.classList.add("correct");
+        fb.textContent = "Muito bem!";
+      } else {
+        div.classList.add("wrong");
+        fb.textContent = "Resposta certa: " + item.opts[item.a];
+      }
+    });
+    qScoreEl.textContent = correct + " de " + questions.length + " corretas.";
+  }
+
+  document.getElementById("checkText").addEventListener("click", checkText);
+  document.getElementById("resetText").addEventListener("click", resetText);
+  document.getElementById("checkQuestions").addEventListener("click", checkQuestions);
+  document.getElementById("resetQuestions").addEventListener("click", buildQuestions);
+
+  buildPassage();
+  buildBank();
+  buildQuestions();
+</script>
+</body>
+</html>
